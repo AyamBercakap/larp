@@ -1,0 +1,10 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{height:100vh;height:100dvh;overflow:hidden;background:#020b04;transition:background .2s;touch-action:none;user-select:none}
+#bg{position:fixed;inset:-25%;overflow:hidden;font:bold 16px/1.25 monospace;color:#19ff5a;opacity:.3;white-space:pre;pointer-events:none}
+#stage{position:fixed;inset:0;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+h1{display:flex;font-size:clamp(2rem,7.5vw,6.5rem);font-weight:400}
+.l{display:inline-block;margin:0 .02em}
+.l b{display:block;font-weight:400;line-height:1;padding:.12em .14em;filter:drop-shadow(5px 6px 0 #0008)}
+.meme{position:fixed;left:0;top:0;width:clamp(110px,22vw,260px);background:#fff;padding:8px;box-shadow:8px 8px 0 #000a;pointer-events:none}
+.meme img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#000}
+#hint{position:fixed;bottom:14px;width:100%;text-align:center;color:#19ff5a;font:bold 1rem monospace;text-shadow:0 0 8px #000;pointer-events:none;z-index:5}
