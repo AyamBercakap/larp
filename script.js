@@ -26,11 +26,27 @@ redraw();
 
 const IMAGE = 'placeholder.png';
 
-const memes = [...Array(7)].map(() => {
+const memes = [...Array(7)].map((_, i) => {
   const el = document.body.appendChild(document.createElement('div'));
   el.className = 'meme';
-  el.innerHTML = `<img alt="meme" src="${IMAGE}" referrerpolicy="no-referrer">`;
-  el.custom = true;
+  el.innerHTML = `<img alt="meme" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">`;
+  
+  const img = el.querySelector('img');
+  img.referrerPolicy = 'no-referrer';
+  
+  const custom = new Image();
+  custom.onload = () => { 
+    el.custom = true; 
+    img.src = custom.src; 
+  };
+  
+  const name = `mod${i % 4 + 1}`;
+  custom.onerror = () => { 
+    custom.onerror = () => { el.custom = false; };
+    custom.src = `${name}.png`; 
+  };
+  
+  custom.src = `${name}.gif`;
   return el;
 });
 
