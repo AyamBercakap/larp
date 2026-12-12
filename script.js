@@ -23,50 +23,14 @@ const rows = Array.from({length: 70}, line);
 const redraw = () => { rows.shift(); rows.push(line()); bg.textContent = rows.join('\n'); };
 redraw();
 
-function fedoraMod({back, hat, shirt, mouth, glare, tip}){
-  const lips = {
-    smirk: '<path d="M170 278q30 14 62-10" fill="none" stroke="#5a2620" stroke-width="8" stroke-linecap="round"/>',
-    grin: '<path d="M162 266q38 48 76 0z" fill="#fff" stroke="#5a2620" stroke-width="7" stroke-linejoin="round"/>',
-    gasp: '<ellipse cx="200" cy="278" rx="18" ry="22" fill="#5a2620"/>'
-  }[mouth];
-  const lens = x => glare
-    ? `<rect x="${x}" y="178" width="66" height="44" rx="10" fill="#e8fbff" stroke="#222" stroke-width="8"/><path d="M${x+14} 214l20-28M${x+34} 214l16-22" stroke="#8fd8ee" stroke-width="7"/>`
-    : `<rect x="${x}" y="178" width="66" height="44" rx="10" fill="#cdeffa66" stroke="#222" stroke-width="8"/><circle cx="${x+33}" cy="201" r="8" fill="#222"/>`;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400" viewBox="0 0 400 400">
-    <rect width="400" height="400" fill="${back}"/>
-    <path d="M40 400q10-95 110-105h100q100 10 110 105z" fill="${shirt}"/>
-    <path d="M186 318h28l12 82h-52z" fill="#b3122b"/>
-    <ellipse cx="200" cy="212" rx="100" ry="112" fill="#f1c3a0"/>
-    <path d="M104 236q6 110 96 112t96-112q-22 46-50 30-20-24-46-16-26-8-46 16-28 16-50-30z" fill="#6b4226"/>
-    ${lips}
-    <path d="M162 256q20-20 38-4 18-16 38 4-22 8-38 0-16 8-38 0z" fill="#4a2c18"/>
-    <path d="M188 214q-10 32 14 32" fill="none" stroke="#b97f5c" stroke-width="7" stroke-linecap="round"/>
-    ${lens(122)}${lens(212)}
-    <path d="M188 196h24" stroke="#222" stroke-width="8"/>
-    <g transform="rotate(${tip} 200 130)">
-      <path d="M118 142q-6-112 50-108 32 24 64 0 56-4 50 108z" fill="${hat}"/>
-      <path d="M118 112h164l2 28H116z" fill="#111"/>
-      <ellipse cx="200" cy="142" rx="146" ry="24" fill="${hat}"/>
-    </g>
-  </svg>`;
-  return 'data:image/svg+xml,' + encodeURIComponent(svg);
-}
-const mods = [
-  {back:'#5865f2', hat:'#2b2b2b', shirt:'#1d1d24', mouth:'smirk', glare:true,  tip:-12},
-  {back:'#23a55a', hat:'#5a3d28', shirt:'#3b3b46', mouth:'grin',  glare:false, tip:8},
-  {back:'#f0b232', hat:'#33363d', shirt:'#5b2a86', mouth:'gasp',  glare:false, tip:-4},
-  {back:'#eb459e', hat:'#111111', shirt:'#20342a', mouth:'smirk', glare:true,  tip:18}
-].map(fedoraMod);
 
-const memes = [...Array(7)].map((_, i) => {
+const IMAGE = 'placeholder.png';
+
+const memes = [...Array(7)].map(() => {
   const el = document.body.appendChild(document.createElement('div'));
   el.className = 'meme';
-  el.innerHTML = `<img alt="meme" src="${mods[i % mods.length]}">`;
-  const img = el.querySelector('img'), custom = new Image();
-  custom.onload = () => { el.custom = true; img.src = custom.src; };
-  const name = `mod${i % mods.length + 1}`;
-  custom.onerror = () => { custom.onerror = null; custom.src = `${name}.png`; };
-  custom.src = `${name}.gif`;
+  el.innerHTML = `<img alt="meme" src="${IMAGE}" referrerpolicy="no-referrer">`;
+  el.custom = true;
   return el;
 });
 
