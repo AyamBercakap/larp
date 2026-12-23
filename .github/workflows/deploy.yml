@@ -1,14 +1,32 @@
-name: Deploy
+
+name: Deploy Website
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
 
 jobs:
   deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Inject Apps Script endpoint
         env:
@@ -23,27 +41,45 @@ jobs:
           if not endpoint.startswith("https://script.google.com/macros/s/"):
               raise SystemExit("ERROR: Invalid or missing Apps Script URL.")
 
-          files = list(Path("survey").rglob("*.html"))
-          replaced = 0
+          files = [
+              Path("survey/index.html"),
+              Path("survey/summary/index.html")
+          ]
 
-          for path in files:
-              file_path = str(path)
+          for file_path in files:
+              if not file_path.is_file():
+                  raise SystemExit(f"ERROR: Missing file: {file_path}")
+
               with open(file_path, "r", encoding="utf-8") as f:
                   code_contents = f.read()
 
-              if "__GSCRIPT_EXEC_URL__" in code_contents:
-                  code_contents = code_contents.replace(
-                      "__GSCRIPT_EXEC_URL__", endpoint
+              if "__GSCRIPT_EXEC_URL__" not in code_contents:
+                  raise SystemExit(
+                      f"ERROR: Endpoint placeholder not found in {file_path}"
                   )
-                  with open(file_path, "w", encoding="utf-8") as f:
-                      f.write(code_contents)
-                  print(f"Injected endpoint: {path}")
-                  replaced += 1
 
-          if replaced < 2:
-              raise SystemExit(
-                  f"ERROR: Expected at least 2 HTML files to update, got {replaced}."
+              code_contents = code_contents.replace(
+                  "__GSCRIPT_EXEC_URL__",
+                  endpoint
               )
 
-          print(f"SUCCESS: Updated {replaced} HTML files.")
+              with open(file_path, "w", encoding="utf-8") as f:
+                  f.write(code_contents)
+
+              print(f"Injected endpoint into {file_path}")
+
+          print("SUCCESS: Both survey pages configured.")
+
           PY
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+
+      - name: Deploy website
+        id: deployment
+        uses: actions/deploy-pages@v4
