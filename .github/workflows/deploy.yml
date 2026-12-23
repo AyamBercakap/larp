@@ -1,63 +1,40 @@
-
-name: Deploy Website
-
-on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
-jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
       - name: Inject Apps Script endpoint
         env:
           GSCRIPT_EXEC_URL: ${{ secrets.GSCRIPT_EXEC_URL }}
         run: |
           python3 - <<'PY'
-          import os
           from pathlib import Path
+          import os
 
-          file_path = "survey/index.html"
+          endpoint = os.environ.get("GSCRIPT_EXEC_URL", "")
 
-          with open(file_path, "r") as f:
-              code_contents = f.read()
+          if not endpoint.startswith("https://script.google.com/macros/s/"):
+              raise SystemExit("ERROR: Invalid or missing Apps Script URL.")
 
-          code_contents = code_contents.replace(
-              "__GSCRIPT_EXEC_URL__",
-              os.environ["GSCRIPT_EXEC_URL"]
-          )
+          files = list(Path("survey").rglob("*.html"))
+          replaced = 0
 
-          with open(file_path, "w") as f:
-              f.write(code_contents)
+          for path in files:
+              file_path = str(path)
+
+              with open(file_path, "r", encoding="utf-8") as f:
+                  code_contents = f.read()
+
+              if "__GSCRIPT_EXEC_URL__" in code_contents:
+                  code_contents = code_contents.replace(
+                      "__GSCRIPT_EXEC_URL__", endpoint
+                  )
+
+                  with open(file_path, "w", encoding="utf-8") as f:
+                      f.write(code_contents)
+
+                  print(f"Injected endpoint: {path}")
+                  replaced += 1
+
+          if replaced < 2:
+              raise SystemExit(
+                  f"ERROR: Expected at least 2 HTML files to update, got {replaced}."
+              )
+
+          print(f"SUCCESS: Updated {replaced} HTML files.")
           PY
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
-
-      - name: Upload website
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: .
-
-      - name: Deploy website
-        id: deployment
-        uses: actions/deploy-pages@v4
