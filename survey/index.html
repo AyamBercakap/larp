@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biometric Login: Usage, Trust and Privacy Concerns</title>
+<style>
+:root{--bg:#0b1020;--card:#151c33;--line:#2b3660;--text:#eef1ff;--muted:#9aa5cc;--accent:#4ee1c1}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--text);font:17px/1.5 system-ui,sans-serif}
+main{width:100%;max-width:460px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:28px;text-align:center}
+.bar{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-bottom:24px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .35s}
+h1{font-size:1.45rem;margin:0 0 10px}h2{font-size:1.2rem;margin:0 0 20px}
+p{color:var(--muted);margin:0 0 20px}
+button{font:inherit;color:inherit;cursor:pointer}
+.opt{display:block;width:100%;margin:10px 0;padding:14px;background:transparent;border:1px solid var(--line);border-radius:12px}
+.opt:hover,.opt:focus-visible{border-color:var(--accent);outline:none}
+.scan{width:130px;height:130px;border-radius:50%;background:transparent;border:2px solid var(--line);position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;color:var(--accent)}
+.scan svg{width:74px;height:74px;pointer-events:none}
+.scan b{position:absolute;left:0;right:0;top:0;height:3px;background:var(--accent);box-shadow:0 0 16px var(--accent);opacity:0}
+.scan.on{border-color:var(--accent)}
+.scan.on b{opacity:1;animation:sweep .6s ease-in-out infinite alternate}
+@keyframes sweep{from{top:12%}to{top:86%}}
+.back{margin-top:12px;background:none;border:0;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div class="bar"><i id="fill"></i></div>
+  <div id="view" aria-live="polite"></div>
+</main>
+<script>
+// Paste your Apps Script web app URL (ends in /exec) between the quotes.
+const ENDPOINT = "__GSCRIPT_EXEC_URL__";
+
+const QUESTIONS = [
+  ["role","Are you a student, working, or other?",["Student","Working","Other"]],
+  ["uses","Do you use biometric login (fingerprint or face) on your phone or laptop?",["Yes","No"]],
+  ["method","Which do you use most?",["Fingerprint","Face","PIN","Password"]],
+  ["reason","Why do you use biometric login?",["Faster","More secure","No password to remember","I don't use biometrics"]],
+  ["trust","How much do you trust biometrics compared with passwords?",["1","2","3","4","5"],"1 = much less, 5 = much more"],
+  ["worry","Are you worried about your biometric data being leaked or misused?",["1","2","3","4","5"],"1 = not at all, 5 = very worried"],
+  ["workplace","Would you accept biometric login at your college or workplace?",["Yes","No","Not sure"]]
+];
+const PRINT = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 22c4-8 11-13 20-13s16 5 20 13M10 40c0-14 8-23 22-23s22 10 22 22M18 50c-2-5-2-9-2-13 0-8 7-13 16-13s16 6 16 14c0 6-8 6-8 0 0-5-4-8-8-8s-8 3-8 8c0 9 5 16 13 19M27 56c-4-5-7-11-7-18M32 38c0 8 5 13 13 13"/></svg>';
+
+const view = document.getElementById("view");
+const fill = document.getElementById("fill");
+const answers = {};
+let step = -1;
+
+function el(tag, props = {}) { return Object.assign(document.createElement(tag), props); }
+
+function show(...nodes) {
+  view.replaceChildren(...nodes);
+  fill.style.width = (Math.max(step, 0) / QUESTIONS.length * 100) + "%";
+}
+
+function start() {
+  const scan = el("button", {className: "scan", innerHTML: PRINT + "<b></b>"});
+  scan.setAttribute("aria-label", "Hold to start the survey");
+  let timer;
+  const down = () => { scan.classList.add("on"); clearTimeout(timer); timer = setTimeout(() => { step = 0; ask(); }, 1200); };
+  const up = () => { scan.classList.remove("on"); clearTimeout(timer); };
+  scan.onpointerdown = down;
+  scan.onpointerup = scan.onpointerleave = scan.onpointercancel = up;
+  scan.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); down(); } };
+  scan.onkeyup = up;
+  scan.oncontextmenu = e => e.preventDefault();
+  show(
+    el("h1", {textContent: "Biometric Login: Usage, Trust and Privacy Concerns"}),
+    el("p", {textContent: "7 quick questions, about 1 minute. Anonymous, and used only for a university assignment."}),
+    scan,
+    el("p", {textContent: "Hold to scan and start (no fingerprint is read)"})
+  );
+}
+
+function ask() {
+  const [key, text, options, hint] = QUESTIONS[step];
+  const nodes = [el("p", {textContent: "Question " + (step + 1) + " of " + QUESTIONS.length}), el("h2", {textContent: text})];
+  if (hint) nodes.push(el("p", {textContent: hint}));
+  for (const option of options) {
+    nodes.push(el("button", {className: "opt", textContent: option, onclick: () => {
+      answers[key] = option;
+      step++;
+      step < QUESTIONS.length ? ask() : send();
+    }}));
+  }
+  if (step > 0) nodes.push(el("button", {className: "back", textContent: "Back", onclick: () => { step--; ask(); }}));
+  show(...nodes);
+}
+
+async function send() {
+  show(el("h2", {textContent: "Sending..."}));
+  if (!ENDPOINT) {
+    show(el("h2", {textContent: "Preview only"}), el("p", {textContent: "Nothing was saved. Add your Apps Script URL to ENDPOINT."}));
+    return;
+  }
+  try {
+    await fetch(ENDPOINT, {method: "POST", mode: "no-cors", body: new URLSearchParams(answers)});
+    show(el("h1", {textContent: "Access granted ✅"}), el("p", {textContent: "Thank you, your answers were sent."}));
+  } catch (error) {
+    show(el("h2", {textContent: "Couldn't send"}), el("p", {textContent: "Check your connection and try again."}),
+      el("button", {className: "opt", textContent: "Try again", onclick: send}));
+  }
+}
+
+start();
+</script>
+</body>
+</html>
