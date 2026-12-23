@@ -5,6 +5,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#090b10">
+
   <title>Survey Results | Larping</title>
 
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -14,7 +15,7 @@
       color-scheme: dark;
       --bg: #090b10;
       --panel: #11151e;
-      --panel-2: #171d29;
+      --panel-hover: #171d29;
       --border: #252d3b;
       --text: #edf2fa;
       --muted: #8d99aa;
@@ -33,6 +34,10 @@
       background: var(--bg);
       color: var(--text);
       font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+    }
+
+    button {
+      font: inherit;
     }
 
     .container {
@@ -66,30 +71,43 @@
     .subtitle {
       color: var(--muted);
       font-size: 14px;
-      line-height: 1.6;
+      line-height: 1.7;
     }
 
-    button {
+    .actions {
+      display: flex;
+      gap: 9px;
+    }
+
+    .button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 15px;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 11px 15px;
-      background: var(--panel-2);
+      background: var(--panel-hover);
       color: var(--text);
-      font: inherit;
       font-size: 13px;
       cursor: pointer;
-      white-space: nowrap;
+      transition: border-color .2s, opacity .2s;
     }
 
-    button:hover {
+    .button:hover {
       border-color: var(--accent);
+    }
+
+    .button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
     }
 
     .overview {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
-      margin-bottom: 24px;
+      margin-bottom: 28px;
     }
 
     .stat {
@@ -102,11 +120,12 @@
     .stat-label {
       color: var(--muted);
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 650;
+      letter-spacing: .5px;
     }
 
     .stat-value {
-      margin-top: 9px;
+      margin-top: 10px;
       font-size: 34px;
       font-weight: 750;
       letter-spacing: -1px;
@@ -134,6 +153,14 @@
     #status {
       color: var(--muted);
       font-size: 12px;
+    }
+
+    #status.success {
+      color: var(--green);
+    }
+
+    #status.error {
+      color: var(--red);
     }
 
     .charts {
@@ -176,18 +203,23 @@
     }
 
     .message {
-      margin-top: 25px;
-      padding: 16px;
+      grid-column: 1 / -1;
+      padding: 18px;
       border: 1px solid var(--border);
       border-radius: 12px;
       background: var(--panel);
       color: var(--muted);
       font-size: 13px;
-      line-height: 1.6;
+      line-height: 1.7;
     }
 
-    .error {
+    .message.error {
+      border-color: rgba(255, 133, 133, .3);
       color: var(--red);
+    }
+
+    .message strong {
+      color: var(--text);
     }
 
     footer {
@@ -223,16 +255,26 @@
       .overview {
         grid-template-columns: 1fr;
       }
+
+      .section-heading {
+        align-items: flex-start;
+        flex-direction: column;
+      }
     }
   </style>
 </head>
 
 <body>
   <main class="container">
+
     <header>
       <div>
         <div class="eyebrow">Research Dashboard</div>
-        <h1>Survey Results<span style="color:var(--accent)">.</span></h1>
+
+        <h1>
+          Survey Results<span style="color:var(--accent)">.</span>
+        </h1>
+
         <div class="subtitle">
           Biometric Authentication and Device Security
           <br>
@@ -240,9 +282,16 @@
         </div>
       </div>
 
-      <button id="refreshButton" onclick="loadDashboard()">
-        ↻ Refresh data
-      </button>
+      <div class="actions">
+        <button
+          class="button"
+          id="refreshButton"
+          type="button"
+          onclick="loadDashboard()"
+        >
+          ↻ Refresh data
+        </button>
+      </div>
     </header>
 
     <section class="overview">
@@ -254,10 +303,14 @@
 
       <div class="stat">
         <div class="stat-label">LAST UPDATED</div>
-        <div class="stat-value" id="lastUpdated" style="font-size:19px">
+        <div
+          class="stat-value"
+          id="lastUpdated"
+          style="font-size:19px"
+        >
           —
         </div>
-        <div class="stat-note">Dashboard data retrieval time</div>
+        <div class="stat-note">Dashboard retrieval time</div>
       </div>
     </section>
 
@@ -267,27 +320,31 @@
     </div>
 
     <section class="charts" id="charts">
-      <div class="message">Loading survey results...</div>
+      <div class="message">
+        Loading survey results...
+      </div>
     </section>
 
-    <div class="message">
-      <strong>About these results</strong><br>
+    <div class="message" style="margin-top:25px">
+      <strong>About these results</strong>
+      <br>
       This dashboard displays aggregated response counts only.
       Individual submissions and submission timestamps are not
-      displayed. Percentages are calculated from the total valid
-      responses.
+      displayed. Percentages are calculated using the total number
+      of valid responses.
     </div>
 
     <footer>
       Public Research Dashboard · Larping
     </footer>
+
   </main>
 
   <script>
-    // The GitHub Actions workflow replaces this placeholder.
+    /*
+     * GitHub Actions replaces this placeholder during deployment.
+     */
     const ENDPOINT = "__GSCRIPT_EXEC_URL__";
-
-    const chartInstances = [];
 
     const COLORS = [
       "#8b9cff",
@@ -299,83 +356,193 @@
       "#e6d477"
     ];
 
-    function loadDashboard() {
+    const chartInstances = [];
+
+    let requestId = 0;
+
+    function setStatus(message, type = "") {
       const status = document.getElementById("status");
+
+      status.textContent = message;
+      status.className = type;
+    }
+
+    function showError(message) {
+      setStatus("● Error", "error");
+
+      const container = document.getElementById("charts");
+      container.innerHTML = "";
+
+      const error = document.createElement("div");
+      error.className = "message error";
+      error.textContent = message;
+
+      container.appendChild(error);
+    }
+
+    function clearCharts() {
+      chartInstances.forEach(chart => chart.destroy());
+      chartInstances.length = 0;
+    }
+
+    function loadDashboard() {
       const button = document.getElementById("refreshButton");
 
-      if (ENDPOINT.includes("__GSCRIPT_EXEC_URL__")) {
-        status.textContent = "Endpoint not configured";
-        status.className = "error";
+      const endpoint = ENDPOINT.trim();
+
+      /*
+       * Validate the actual injected endpoint.
+       * Do not rely on a substring check for the placeholder.
+       */
+      if (
+        !endpoint ||
+        endpoint === "__GSCRIPT_EXEC_URL__" ||
+        !endpoint.startsWith("https://script.google.com/macros/s/")
+      ) {
+        showError(
+          "The Apps Script endpoint is missing or invalid. " +
+          "Check the deployed HTML source and GitHub Actions injection."
+        );
         return;
       }
 
-      status.textContent = "Refreshing...";
-      status.className = "";
+      if (!endpoint.includes("/exec")) {
+        showError(
+          "The Apps Script URL does not appear to be a Web App /exec URL."
+        );
+        return;
+      }
+
+      requestId++;
+
+      const currentRequest = requestId;
+
       button.disabled = true;
+      setStatus("Connecting...", "");
 
-      // Remove any previous callback script.
+      /*
+       * Remove an earlier JSONP request.
+       */
       const oldScript = document.getElementById("summaryScript");
-      if (oldScript) oldScript.remove();
 
-      // Prevent an earlier request from updating the page.
+      if (oldScript) {
+        oldScript.remove();
+      }
+
+      /*
+       * Register the global callback expected by Apps Script.
+       */
       window.renderSurveySummary = function(data) {
+        if (currentRequest !== requestId) return;
+
         try {
           renderDashboard(data);
         } catch (error) {
-          showError("Could not render the dashboard: " + error.message);
+          console.error("Dashboard rendering error:", error);
+
+          showError(
+            "The server returned data, but the dashboard could not " +
+            "display it. Check the browser console."
+          );
         } finally {
           button.disabled = false;
         }
       };
 
+      /*
+       * Build the JSONP request.
+       */
+      const separator = endpoint.includes("?") ? "&" : "?";
+
       const script = document.createElement("script");
+
       script.id = "summaryScript";
 
+      script.src =
+        endpoint +
+        separator +
+        "callback=renderSurveySummary&_=" +
+        Date.now();
+
       script.onerror = function() {
+        if (currentRequest !== requestId) return;
+
         button.disabled = false;
-        showError("Could not retrieve results. Please try again.");
+
+        showError(
+          "Could not load the Apps Script endpoint. " +
+          "Check your Web App deployment permissions and URL."
+        );
       };
 
-      script.src =
-        ENDPOINT +
-        "?callback=renderSurveySummary&_=" +
-        Date.now();
+      script.onload = function() {
+        if (currentRequest !== requestId) return;
+
+        /*
+         * A successful script load should execute the JSONP callback.
+         * If it did not, the response may not be valid JavaScript.
+         */
+        if (button.disabled) {
+          button.disabled = false;
+
+          showError(
+            "Apps Script responded, but did not execute the expected " +
+            "callback. Check that the latest deployment contains doGet()."
+          );
+        }
+      };
 
       document.body.appendChild(script);
     }
 
     function renderDashboard(data) {
       if (!data || !Array.isArray(data.questions)) {
-        throw new Error("Invalid response received from server.");
+        throw new Error("Invalid response structure.");
+      }
+
+      const total = Number(data.total);
+
+      if (!Number.isFinite(total) || total < 0) {
+        throw new Error("Invalid response count.");
       }
 
       document.getElementById("totalResponses").textContent =
-        Number(data.total || 0).toLocaleString();
+        total.toLocaleString();
 
       document.getElementById("lastUpdated").textContent =
         new Date().toLocaleString();
 
-      document.getElementById("status").textContent =
-        "● Live data loaded";
+      setStatus("● Live data loaded", "success");
 
-      chartInstances.forEach(chart => chart.destroy());
-      chartInstances.length = 0;
+      clearCharts();
 
       const container = document.getElementById("charts");
       container.innerHTML = "";
 
-      if (data.total === 0) {
-        container.innerHTML =
-          '<div class="message">No survey responses have been recorded yet.</div>';
+      if (data.questions.length === 0) {
+        showError("No survey questions were returned.");
+        return;
+      }
+
+      if (total === 0) {
+        const empty = document.createElement("div");
+        empty.className = "message";
+        empty.textContent =
+          "No survey responses have been recorded yet.";
+
+        container.appendChild(empty);
       }
 
       data.questions.forEach((question, index) => {
+        if (!Array.isArray(question.responses)) return;
+
         const card = document.createElement("article");
+
         card.className =
           "chart-card" + (index === 0 ? " wide" : "");
 
         const heading = document.createElement("h3");
-        heading.textContent = question.title;
+        heading.textContent = question.title || question.key;
 
         const description = document.createElement("p");
         description.textContent =
@@ -388,10 +555,16 @@
 
         wrap.appendChild(canvas);
         card.append(heading, description, wrap);
+
         container.appendChild(card);
 
-        const labels = question.responses.map(item => item.label);
-        const counts = question.responses.map(item => item.count);
+        const labels = question.responses.map(
+          item => item.label
+        );
+
+        const counts = question.responses.map(
+          item => Number(item.count) || 0
+        );
 
         const isSmallSet = labels.length <= 3;
 
@@ -400,12 +573,15 @@
 
           data: {
             labels,
+
             datasets: [{
               label: "Responses",
               data: counts,
+
               backgroundColor: labels.map(
                 (_, i) => COLORS[i % COLORS.length]
               ),
+
               borderWidth: 0,
               borderRadius: isSmallSet ? 0 : 6,
               hoverOffset: isSmallSet ? 7 : 0
@@ -420,6 +596,7 @@
               legend: {
                 display: isSmallSet,
                 position: "bottom",
+
                 labels: {
                   color: "#aab5c5",
                   padding: 16,
@@ -431,12 +608,19 @@
               tooltip: {
                 callbacks: {
                   label: function(context) {
-                    const value = context.raw;
-                    const percentage = data.total
-                      ? ((value / data.total) * 100).toFixed(1)
+                    const value = Number(context.raw) || 0;
+
+                    const percentage = total
+                      ? ((value / total) * 100).toFixed(1)
                       : "0.0";
 
-                    return ` ${value} responses (${percentage}%)`;
+                    return (
+                      " " +
+                      value +
+                      " responses (" +
+                      percentage +
+                      "%)"
+                    );
                   }
                 }
               }
@@ -447,9 +631,11 @@
                 ticks: {
                   color: "#aab5c5"
                 },
+
                 grid: {
                   display: false
                 },
+
                 border: {
                   display: false
                 }
@@ -457,13 +643,16 @@
 
               y: {
                 beginAtZero: true,
+
                 ticks: {
                   color: "#aab5c5",
                   precision: 0
                 },
+
                 grid: {
                   color: "rgba(255,255,255,0.07)"
                 },
+
                 border: {
                   display: false
                 }
@@ -476,19 +665,10 @@
       });
     }
 
-    function showError(message) {
-      const status = document.getElementById("status");
-      status.textContent = "● Error";
-      status.className = "error";
-
-      document.getElementById("charts").innerHTML =
-        '<div class="message error"></div>';
-
-      document.querySelector("#charts .message").textContent =
-        message;
-    }
-
-    loadDashboard();
+    /*
+     * Load data automatically when the page opens.
+     */
+    document.addEventListener("DOMContentLoaded", loadDashboard);
   </script>
 </body>
 </html>
